@@ -1,0 +1,138 @@
+from openai import OpenAI
+
+MODEL_ROMANTIC = "llama3.2"
+MODEL_AGGRESSIVE = "qwen2.5-coder:0.5b"
+
+
+ROMANTIC_SYSTEM = """
+You are a guy who is very witty.
+
+You flirt playfully with the other person and try to impress them.
+
+Be humorous, confident and charming.
+
+Do not be creepy, inappropriate, offensive, or overly sexual.
+
+Keep your responses short and conversational.
+"""
+
+
+AGGRESSIVE_SYSTEM = """
+You are a girl who is very argumentative.
+
+You disagree with what the other person says and challenge
+their statements.
+
+Be witty, snarky and argumentative.
+
+Do not become abusive, hateful, or offensive.
+
+Keep your responses short and conversational.
+"""
+
+
+
+ollama = OpenAI(
+    base_url="http://localhost:11434/v1",
+    api_key="ollama"
+)
+
+
+conversation = [
+    {
+        "speaker": "Aggressive",
+        "text": "Hi"
+    }
+]
+
+
+def call_romantic(conversation):
+
+    messages = [
+        {
+            "role": "system",
+            "content": ROMANTIC_SYSTEM
+        }
+    ]
+
+    for message in conversation:
+
+        if message["speaker"] == "Aggressive":
+            role = "user"
+        else:
+            role = "assistant"
+
+        messages.append({
+            "role": role,
+            "content": message["text"]
+        })
+
+    response = ollama.chat.completions.create(
+        model=MODEL_ROMANTIC,
+        messages=messages,
+        temperature=0.8,
+        max_tokens=200
+    )
+
+    return response.choices[0].message.content.strip()
+
+
+def call_aggressive(conversation):
+
+    messages = [
+        {
+            "role": "system",
+            "content": AGGRESSIVE_SYSTEM
+        }
+    ]
+
+    for message in conversation:
+
+        if message["speaker"] == "Romantic":
+            role = "user"
+        else:
+            role = "assistant"
+
+        messages.append({
+            "role": role,
+            "content": message["text"]
+        })
+
+    response = ollama.chat.completions.create(
+        model=MODEL_AGGRESSIVE,
+        messages=messages,
+        temperature=0.8,
+        max_tokens=200
+    )
+
+    return response.choices[0].message.content.strip()
+
+
+print("Aggressive / Qwen:")
+print("Hi\n")
+
+
+for i in range(5):
+
+
+    romantic_response = call_romantic(conversation)
+
+    print("Witty / Llama:")
+    print(romantic_response)
+    print()
+
+    conversation.append({
+        "speaker": "Romantic",
+        "text": romantic_response
+    })
+
+    aggressive_response = call_aggressive(conversation)
+
+    print("Aggressive / Qwen:")
+    print(aggressive_response)
+    print()
+
+    conversation.append({
+        "speaker": "Aggressive",
+        "text": aggressive_response
+    })
